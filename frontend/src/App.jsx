@@ -12,6 +12,7 @@ function formatTime(seconds) {
 }
 
 function App() {
+  const [dateLabel, setDateLabel] = useState(() => new Intl.DateTimeFormat('tr-TR', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()))
   const [secondsLeft, setSecondsLeft] = useState(POMODORO_SECONDS)
   const [isRunning, setIsRunning] = useState(false)
   const [tasks, setTasks] = useState([])
@@ -20,6 +21,12 @@ function App() {
   const [isSubmittingTask, setIsSubmittingTask] = useState(false)
   const [taskError, setTaskError] = useState('')
   const [updatingTaskIds, setUpdatingTaskIds] = useState([])
+
+  useEffect(() => {
+    const updateDate = () => setDateLabel(new Intl.DateTimeFormat('tr-TR', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()))
+    const timer = window.setInterval(updateDate, 60000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     let isMounted = true
@@ -145,7 +152,7 @@ function App() {
             <span className="brand-mark" aria-hidden="true">◒</span>
             <span>focus / flow</span>
           </div>
-          <span className="date-label">{new Intl.DateTimeFormat('tr-TR', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date())}</span>
+          <span className="date-label">{dateLabel}</span>
         </header>
 
         <section className="hero-grid">
