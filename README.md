@@ -16,7 +16,7 @@ flowchart LR
     API --> UI
 ```
 
-The current API rejects unknown request fields and out-of-range SQLite task identifiers. [Isolated regression evidence](https://github.com/nlmehmet/agent-control/actions/runs/46446637263) was recorded before merging; the public CI checks backend and frontend separately.
+The current API rejects unknown request fields and out-of-range SQLite task identifiers. The ID-range regression was checked in isolated engineering CI before merging. The implementation and its integration history are available in [PR #3](https://github.com/nlmehmet/pomodoro-ai-pratik/pull/3); public [backend and frontend CI](https://github.com/nlmehmet/pomodoro-ai-pratik/actions/runs/46371390697) is linked separately.
 
 ## Local development
 
@@ -58,6 +58,10 @@ python -m unittest -v
 npm run lint
 npm run build
 ```
+
+## Browser demonstration
+
+[Browser and persistence workflow](https://github.com/nlmehmet/pomodoro-ai-pratik/actions/workflows/browser-demo.yml) exercises the actual frontend and local API in a disposable database, checks task persistence after reload, and exercises timer controls. The workflow is a verification gate, not a claim that every run is green.
 
 ## Limitations
 
