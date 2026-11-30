@@ -79,6 +79,8 @@ def create_app(database_path: str | Path | None = None) -> FastAPI:
 
     @app.patch("/tasks/{task_id}", response_model=Task)
     def update_task(task_id: int, task_data: TaskUpdate) -> Task:
+        if not 1 <= task_id <= 2**63 - 1:
+            raise HTTPException(status_code=404, detail="Task not found")
         with database() as db:
             cursor = db.execute(
                 "UPDATE tasks SET completed = ? WHERE id = ?",
