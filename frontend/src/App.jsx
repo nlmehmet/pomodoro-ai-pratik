@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import './App.css'
 
 const POMODORO_SECONDS = 25 * 60
-const API_URL = 'http://127.0.0.1:8000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 function formatTime(seconds) {
   const minutes = Math.floor(seconds / 60).toString().padStart(2, '0')
@@ -12,6 +12,7 @@ function formatTime(seconds) {
 }
 
 function App() {
+  const [dateLabel, setDateLabel] = useState(() => new Intl.DateTimeFormat('tr-TR', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()))
   const [secondsLeft, setSecondsLeft] = useState(POMODORO_SECONDS)
   const [isRunning, setIsRunning] = useState(false)
   const [tasks, setTasks] = useState([])
@@ -19,6 +20,13 @@ function App() {
   const [isLoadingTasks, setIsLoadingTasks] = useState(true)
   const [isSubmittingTask, setIsSubmittingTask] = useState(false)
   const [taskError, setTaskError] = useState('')
+  const [updatingTaskIds, setUpdatingTaskIds] = useState([])
+
+  useEffect(() => {
+    const updateDate = () => setDateLabel(new Intl.DateTimeFormat('tr-TR', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()))
+    const timer = window.setInterval(updateDate, 60000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     let isMounted = true
@@ -109,12 +117,26 @@ function App() {
     }
   }
 
-  function toggleTask(id) {
-    setTasks((currentTasks) =>
-      currentTasks.map((task) =>
-        task.id === id ? { ...task, completed: !task.completed } : task,
-      ),
-    )
+  async function toggleTask(task) {
+    if (updatingTaskIds.includes(task.id)) return
+    setUpdatingTaskIds((ids) => [...ids, task.id])
+    setTaskError('')
+    try {
+      const response = await fetch(`${API_URL}/tasks/${task.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ completed: !task.completed }),
+      })
+      if (!response.ok) throw new Error('Görev güncellenemedi.')
+      const updated = await response.json()
+      setTasks((current) => current.map((item) =>
+        item.id === updated.id ? { ...item, ...updated } : item,
+      ))
+    } catch (error) {
+      setTaskError(error.message || 'Backend ile bağlantı kurulamadı.')
+    } finally {
+      setUpdatingTaskIds((ids) => ids.filter((id) => id !== task.id))
+    }
   }
 
   function resetTimer() {
@@ -130,7 +152,7 @@ function App() {
             <span className="brand-mark" aria-hidden="true">◒</span>
             <span>focus / flow</span>
           </div>
-          <span className="date-label">SATURDAY, OCTOBER 17</span>
+          <span className="date-label">{dateLabel}</span>
         </header>
 
         <section className="hero-grid">
@@ -193,6 +215,7 @@ function App() {
             <input
               type="text"
               value={taskTitle}
+              maxLength={200}
               onChange={(event) => setTaskTitle(event.target.value)}
               placeholder="Bugün neye odaklanacaksın?"
               aria-label="Yeni görev"
@@ -214,7 +237,8 @@ function App() {
                 <input
                   type="checkbox"
                   checked={task.completed}
-                  onChange={() => toggleTask(task.id)}
+                  disabled={updatingTaskIds.includes(task.id)}
+                  onChange={() => toggleTask(task)}
                 />
                 <span className="custom-check" aria-hidden="true">✓</span>
                 <span className="task-details">
