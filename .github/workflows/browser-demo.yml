@@ -1,0 +1,86 @@
+name: Browser and persistence demonstration
+on:
+  push:
+    branches: [main]
+    paths: ['frontend/**', 'backend/**', '.github/workflows/browser-demo.yml']
+  pull_request:
+    branches: [main]
+    paths: ['frontend/**', 'backend/**', '.github/workflows/browser-demo.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Start isolated application
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/pomodoro"
+          "$RUNNER_TEMP/pomodoro/bin/pip" install -r backend/requirements.txt
+          (cd backend && POMODORO_DB="$RUNNER_TEMP/demo.sqlite3" "$RUNNER_TEMP/pomodoro/bin/python" main.py) > "$RUNNER_TEMP/backend.log" 2>&1 &
+          (cd frontend && npm ci && npm run build && npm run preview -- --host 127.0.0.1 --port 5173) > "$RUNNER_TEMP/frontend.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/tasks >/dev/null && curl -fsS http://127.0.0.1:5173/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/backend.log" "$RUNNER_TEMP/frontend.log"
+          exit 1
+      - name: Install browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify actual UI and SQLite persistence after reload
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch();
+            try{
+              const page=await browser.newPage({viewport:{width:1200,height:1000},reducedMotion:'reduce'});
+              await page.route('**/*',route=>{
+                const u=new URL(route.request().url());
+                return u.hostname==='127.0.0.1' ? route.continue():route.abort();
+              });
+              await page.goto('http://127.0.0.1:5173/');
+              await page.getByText('Henüz görev bulunmuyor.').waitFor();
+              for(const task of ['Review numerical results','Write engineering notes']){
+                await page.getByRole('textbox',{name:'Yeni görev'}).fill(task);
+                await page.getByRole('button',{name:/Görev Ekle/}).click();
+                await page.getByText(task,{exact:true}).waitFor();
+              }
+              const row=page.locator('label.task-row').filter({hasText:'Review numerical results'});
+              await row.click();
+              await page.waitForFunction(()=>document.querySelector('label.task-row input').checked);
+              const result=await page.request.get('http://127.0.0.1:8000/tasks');
+              const tasks=await result.json();
+              assert.equal(tasks.length,2);
+              assert.equal(tasks[0].completed,true);
+              await page.reload();
+              await page.getByText('Review numerical results',{exact:true}).waitFor();
+              assert(await row.locator('input').isChecked());
+              await page.getByRole('button',{name:'Başlat'}).click();
+              await page.waitForFunction(()=>document.querySelector('.timer-value').textContent!=='25:00');
+              await page.getByRole('button',{name:'Durdur'}).click();
+              await page.getByRole('button',{name:'Sıfırla'}).click();
+              assert.equal(await page.locator('.timer-value').textContent(),'25:00');
+              for(const width of [1200,390]){
+                await page.setViewportSize({width,height:1000});
+                assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+                await page.screenshot({path:process.env.RUNNER_TEMP+'/pomodoro-'+width+'.png',fullPage:true});
+                console.log('BROWSER_PASS',width);
+              }
+              console.log('TASK_PERSISTENCE_PASS');
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
