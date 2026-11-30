@@ -5,10 +5,12 @@ import sqlite3
 
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class TaskCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str = Field(max_length=200)
 
     @field_validator("title")
@@ -21,11 +23,15 @@ class TaskCreate(BaseModel):
 
 
 class Task(TaskCreate):
+    model_config = ConfigDict(extra="ignore")
+
     id: int
     completed: bool = False
 
 
 class TaskUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     completed: bool = Field(strict=True)
 
 
