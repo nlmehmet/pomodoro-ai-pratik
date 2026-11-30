@@ -1,6 +1,22 @@
 # Focus / Flow — Pomodoro Task Workspace
 
+[![API and frontend validation](https://github.com/nlmehmet/pomodoro-ai-pratik/actions/workflows/validation.yml/badge.svg?branch=main)](https://github.com/nlmehmet/pomodoro-ai-pratik/actions/workflows/validation.yml)
+
+[Verified development CI](https://github.com/nlmehmet/pomodoro-ai-pratik/actions/runs/46371390697) · Current main status is shown by the badge.
+
 A small React/Vite and FastAPI learning project combining a 25-minute focus timer and a task list. The engineering-foundation changes persist tasks and their completion status in SQLite, validate task titles, and connect the UI to the completion API.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["React / Vite timer and tasks"] --> API["FastAPI task endpoints"]
+    API --> DB["Local SQLite"]
+    DB --> API
+    API --> UI
+```
+
+The current API rejects unknown request fields and out-of-range SQLite task identifiers. [Isolated regression evidence](https://github.com/nlmehmet/agent-control/actions/runs/46446637263) was recorded before merging; the public CI checks backend and frontend separately.
 
 ## Local development
 
