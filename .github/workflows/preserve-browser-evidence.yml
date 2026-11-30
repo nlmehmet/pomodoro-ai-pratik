@@ -1,0 +1,51 @@
+name: Preserve reviewed browser evidence
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/preserve-browser-evidence.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET: nlmehmet/pomodoro-ai-pratik
+      ARTIFACT_ID: '15413630330'
+      ARTIFACT_SHA256: '6304314814c48b2f0415259f0da1992b124f2f062be9fad05fb9c07d900606c9'
+      EVIDENCE_BRANCH: evidence/browser-46492663316
+    steps:
+      - name: Download and validate the exact reviewed artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$TARGET/actions/artifacts/$ARTIFACT_ID/zip" > "$RUNNER_TEMP/browser.zip"
+          echo "$ARTIFACT_SHA256  $RUNNER_TEMP/browser.zip" | sha256sum -c -
+          python3 - <<'PY'
+          import base64,json,os,pathlib,struct,zipfile
+          d=pathlib.Path(os.environ["RUNNER_TEMP"])
+          expected={"pomodoro-1200.png":(1200,1000),"pomodoro-390.png":(390,1305)}
+          with zipfile.ZipFile(d/"browser.zip") as z:
+              assert set(z.namelist())==set(expected)
+              for name,dim in expected.items():
+                  info=z.getinfo(name)
+                  assert 1000<info.file_size<2_000_000
+                  raw=z.read(name)
+                  assert raw.startswith(b"\x89PNG\r\n\x1a\n")
+                  assert struct.unpack(">II",raw[16:24])==dim
+                  payload={"message":"Preserve verified synthetic browser demo screenshot","content":base64.b64encode(raw).decode(),"branch":os.environ["EVIDENCE_BRANCH"]}
+                  (d/(name+".json")).write_text(json.dumps(payload))
+          PY
+      - name: Publish only verified demo images on a separate evidence branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha="$(gh api "repos/$TARGET/git/ref/heads/main" --jq .object.sha)"
+          gh api --method POST "repos/$TARGET/git/refs" -f "ref=refs/heads/$EVIDENCE_BRANCH" -f "sha=$sha" --jq .ref
+          for name in pomodoro-1200.png pomodoro-390.png; do
+            gh api --method PUT "repos/$TARGET/contents/docs/media/$name" --input "$RUNNER_TEMP/$name.json" --jq .commit.sha
+          done
+          echo "Reviewed browser evidence published to $EVIDENCE_BRANCH"
