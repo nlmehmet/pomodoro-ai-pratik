@@ -61,8 +61,16 @@ npm run build
 
 ## Browser demonstration
 
+[![Browser and persistence CI](https://github.com/nlmehmet/pomodoro-ai-pratik/actions/workflows/browser-demo.yml/badge.svg?branch=main)](https://github.com/nlmehmet/pomodoro-ai-pratik/actions/workflows/browser-demo.yml)
+
+![Actual desktop browser demo with synthetic tasks](docs/media/pomodoro-1200.png)
+
+[Mobile screenshot](docs/media/pomodoro-390.png) · [Passing browser run](https://github.com/nlmehmet/pomodoro-ai-pratik/actions/runs/46492663316)
+
+Screenshots were captured in the real Chromium browser using disposable synthetic tasks. The passing test exercises task creation/completion, persistence after reload, timer controls, two viewport sizes and heading colors under light/dark system preferences. No personal task data is included.
+
 [Browser and persistence workflow](https://github.com/nlmehmet/pomodoro-ai-pratik/actions/workflows/browser-demo.yml) exercises the actual frontend and local API in a disposable database, checks task persistence after reload, and exercises timer controls. The workflow is a verification gate, not a claim that every run is green.
 
 ## Limitations
 
-Single-user local prototype, no authentication or production deployment support. Timer state is not persisted; no AI integration is implemented. Automated backend tests and frontend build/lint are not equivalent to end-to-end browser validation.
+Single-user local prototype, no authentication or production deployment support. Timer state is not persisted; no AI integration is implemented. The browser regression covers the local prototype's main workflow, not production deployment or exhaustive accessibility testing.
