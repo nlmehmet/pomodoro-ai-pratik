@@ -287,12 +287,12 @@ function App() {
         .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.04em; }
         .brand-mark { color: #70e1c1; font-size: 20px; line-height: 1; }
         .date-label, .eyebrow, .task-total, .task-tag, .footer-note, .timer-status { font-family: 'DM Mono', monospace; }
-        .date-label, .eyebrow, .task-total, .footer-note { color: #747b8b; font-size: 10px; letter-spacing: .13em; }
+        .date-label, .eyebrow, .task-total, .footer-note { color: #a1adbc; font-size: 10px; letter-spacing: .13em; }
 
         .hero-grid { display: grid; grid-template-columns: 1.16fr .84fr; gap: 20px; }
         .timer-card, .summary-card, .tasks-card { border: 1px solid #252b36; border-radius: 18px; background: rgba(18, 22, 30, .88); }
         .timer-card { min-height: 410px; padding: 31px 34px; display: flex; flex-direction: column; justify-content: space-between; }
-        h1, h2 { margin: 10px 0 0; letter-spacing: -.05em; }
+        h1, h2 { margin: 10px 0 0; letter-spacing: -.05em; color: #f3f1e9; text-align: left; }
         h1 { font-size: 22px; font-weight: 600; }
         h2 { font-size: 21px; font-weight: 600; }
         .timer-wrap { display: grid; place-items: center; margin: 12px 0; }
@@ -320,21 +320,24 @@ function App() {
         .section-heading { justify-content: space-between; margin-bottom: 22px; }
         .task-form { display: flex; gap: 10px; margin-bottom: 17px; }
         .task-form input { flex: 1; min-width: 0; border: 1px solid #343b49; border-radius: 9px; outline: none; padding: 12px 15px; color: #f3f1e9; background: #0e1218; }
-        .task-form input::placeholder { color: #697080; }
+        .task-form input::placeholder { color: #a1adbc; }
         .task-form input:focus { border-color: #70e1c1; }
         .button-add { white-space: nowrap; }
         .task-row { position: relative; display: flex; align-items: center; gap: 13px; min-height: 68px; border-top: 1px solid #252b36; cursor: pointer; }
         .task-row input { position: absolute; opacity: 0; pointer-events: none; }
         .custom-check { width: 19px; height: 19px; display: grid; place-items: center; border: 1px solid #526070; border-radius: 5px; color: transparent; font-size: 12px; transition: .18s ease; }
         .task-row:hover .custom-check { border-color: #70e1c1; }
+        .task-row input:focus-visible + .custom-check, .button:focus-visible { outline: 2px solid #70e1c1; outline-offset: 4px; }
         .task-row input:checked + .custom-check { border-color: #70e1c1; color: #08110e; background: #70e1c1; }
         .task-details { flex: 1; min-width: 0; display: grid; gap: 5px; }
         .task-title { overflow: hidden; color: #e7e8ed; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-        .is-complete .task-title { color: #717988; text-decoration: line-through; }
+        .is-complete .task-title { color: #a1adbc; text-decoration: line-through; }
         .task-tag { color: #858b9b; font-size: 10px; }
         .task-arrow { color: #657080; font-size: 20px; }
         .footer-note { justify-content: center; gap: 13px; padding-top: 30px; }
         .footer-note span:nth-child(2) { color: #70e1c1; font-size: 7px; }
+
+        @media (prefers-reduced-motion: reduce) { .button, .custom-check { transition: none; } }
 
         @media (max-width: 700px) {
           .app-shell { padding: 24px 16px 40px; }
